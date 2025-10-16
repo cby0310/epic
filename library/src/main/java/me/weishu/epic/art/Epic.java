@@ -51,7 +51,7 @@ public final class Epic {
     private static ShellCode ShellCode;
 
     static {
-        boolean isArm = true; // TODO: 17/11/21 TODO
+        boolean isArm = isArmArch();
         int apiLevel = Build.VERSION.SDK_INT;
         if (isArm) {
             if (Runtime.is64Bit()) {
@@ -77,6 +77,31 @@ public final class Epic {
             throw new RuntimeException("Do not support this ARCH now!! API LEVEL:" + apiLevel);
         }
         Logger.i(TAG, "Using: " + ShellCode.getName());
+    }
+
+    private static boolean isArmArch() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                String[] abis = Build.SUPPORTED_ABIS;
+                if (abis != null) {
+                    for (String abi : abis) {
+                        if (abi == null) continue;
+                        String lower = abi.toLowerCase();
+                        if (lower.startsWith("arm") || lower.contains("armeabi") || lower.contains("aarch64") || lower.contains("arm64")) {
+                            return true;
+                        }
+                    }
+                }
+            } else {
+                String abi = android.os.Build.CPU_ABI;
+                String abi2 = android.os.Build.CPU_ABI2;
+                if ((abi != null && abi.toLowerCase().contains("arm")) || (abi2 != null && abi2.toLowerCase().contains("arm"))) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     public static boolean hookMethod(Constructor origin) {

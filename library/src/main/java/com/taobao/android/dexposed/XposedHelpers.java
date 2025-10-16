@@ -1127,40 +1127,41 @@ public class XposedHelpers {
 	/**
 	 * Load an asset from a resource and return the content as byte array.
 	 */
-	public static byte[] assetAsByteArray(Resources res, String path) throws IOException {
-		InputStream is = res.getAssets().open(path);
-		
-		ByteArrayOutputStream buf = new ByteArrayOutputStream();
-		byte[] temp = new byte[1024];
-		int read;
-		
-		while ((read = is.read(temp)) > 0) {
-			buf.write(temp, 0, read);
-		}
-		is.close();
-		return buf.toByteArray();
-	}
+    public static byte[] assetAsByteArray(Resources res, String path) throws IOException {
+        try (InputStream is = res.getAssets().open(path); ByteArrayOutputStream buf = new ByteArrayOutputStream()) {
+            byte[] temp = new byte[1024];
+            int read;
+            while ((read = is.read(temp)) > 0) {
+                buf.write(temp, 0, read);
+            }
+            return buf.toByteArray();
+        }
+    }
 	
 	/**
 	 * Returns the lowercase string representation of the file's MD5 sum.
 	 */
-	public static String getMD5Sum(String file) throws IOException {
-		try {
-			MessageDigest digest = MessageDigest.getInstance("MD5");
-			InputStream is = new FileInputStream(file);				
-			byte[] buffer = new byte[8192];
-			int read = 0;
-			while ((read = is.read(buffer)) > 0) {
-				digest.update(buffer, 0, read);
-			}
-			is.close();
-			byte[] md5sum = digest.digest();
-			BigInteger bigInt = new BigInteger(1, md5sum);
-			return bigInt.toString(16);
-		} catch (NoSuchAlgorithmException e) {
-			return "";
-		}
-	}
+    public static String getMD5Sum(String file) throws IOException {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("MD5");
+            byte[] buffer = new byte[8192];
+            int read;
+            try (InputStream is = new FileInputStream(file)) {
+                while ((read = is.read(buffer)) > 0) {
+                    digest.update(buffer, 0, read);
+                }
+            }
+            byte[] md5sum = digest.digest();
+            // ensure zero-padded 32-char lowercase hex
+            StringBuilder sb = new StringBuilder(32);
+            for (byte b : md5sum) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            return "";
+        }
+    }
 	
 	
 	//#################################################################################################

@@ -92,45 +92,30 @@ public class DeviceCheck {
         return false;
     }
 
-	private static boolean isX86CPU() {
-		Process process = null;
-		String abi = null;
-		InputStreamReader ir = null;
-		BufferedReader input = null;
-		try {
-			process = Runtime.getRuntime().exec("getprop ro.product.cpu.abi");
-			ir = new InputStreamReader(process.getInputStream());
-			input = new BufferedReader(ir);
-			abi = input.readLine();
-			if (abi.contains("x86")) {
-				return true;
-			}
-		} catch (Exception e) {
-		} finally {
-			if (input != null) {
-				try {
-					input.close();
-				} catch (Exception e) {
-				}
-			}
-
-			if (ir != null) {
-				try {
-					ir.close();
-				} catch (Exception e) {
-				}
-			}
-
-			if (process != null) {
-				try {
-					process.destroy();
-				} catch (Exception e) {
-				}
-			}
-		}
-
-		return false;
-	}
+    private static boolean isX86CPU() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                String[] abis = android.os.Build.SUPPORTED_ABIS;
+                if (abis != null) {
+                    for (String abi : abis) {
+                        if (abi == null) continue;
+                        String lower = abi.toLowerCase();
+                        if (lower.contains("x86") || lower.contains("i686") || lower.contains("x86_64")) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            } else {
+                String abi = android.os.Build.CPU_ABI;
+                String abi2 = android.os.Build.CPU_ABI2;
+                return (abi != null && abi.toLowerCase().contains("x86")) ||
+                        (abi2 != null && abi2.toLowerCase().contains("x86"));
+            }
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 	
 	public static synchronized boolean isDeviceSupport(Context context) {
 		// return memory checked value.
@@ -143,8 +128,8 @@ public class DeviceCheck {
 			} else {
 				isDeviceSupportable = false;
 			}
-		} finally {
-			Log.d("hotpatch", "device support is " + isDeviceSupportable + "checked" + isCheckedDeviceSupport);
+        } finally {
+            Log.d("hotpatch", "device support is " + isDeviceSupportable + " checked " + isCheckedDeviceSupport);
 			isCheckedDeviceSupport = true;
 		}
 		return isDeviceSupportable;
